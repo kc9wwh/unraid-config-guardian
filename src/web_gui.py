@@ -415,6 +415,14 @@ This is a development/demo backup.
             if zip_result:
                 files["container-templates.zip"] = "Binary file"
 
+        # Step 6: Git sync
+        if DOCKER_AVAILABLE:
+            background_status.update(
+                {"progress": 98, "message": "Syncing with Git..."}
+            )
+            from git_sync import sync_to_git
+            sync_to_git(output_dir, system_info)
+
         background_status.update(
             {
                 "running": False,

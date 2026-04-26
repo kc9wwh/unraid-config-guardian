@@ -26,6 +26,11 @@ services:
       # - WEBHOOK_URL=https://hooks.slack.com/services/your/webhook/url
       # - EMAIL_NOTIFICATIONS=admin@yourdomain.com
 
+      # Optional: Git Sync settings
+      # - GIT_SYNC_ENABLED=false
+      # - GIT_REMOTE_URL=git@github.com:yourusername/your-repo.git
+      # - GIT_SSH_KEY_PATH=/boot/config/ssh_github/id_ed25519
+
     volumes:
       # Application configuration
       - /mnt/user/appdata/unraid-config-guardian:/config

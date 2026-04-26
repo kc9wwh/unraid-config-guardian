@@ -21,6 +21,7 @@ import yaml
 import docker
 from config_diff import create_change_log
 from version import __version__
+from git_sync import sync_to_git
 
 # Removed unused imports: Any, Dict, List
 
@@ -710,6 +711,10 @@ def main():
             logger.info("📋 Change log generated - see changes.log for details")
         else:
             logger.info("📋 First backup - no changes to compare")
+
+        # Sync to Git
+        logger.info("🔄 Running Git sync module...")
+        sync_to_git(str(output_dir), system_info)
 
     except Exception as e:
         logger.error(f"❌ Error generating documentation: {str(e)}")
