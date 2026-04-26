@@ -132,6 +132,36 @@ unraid-backup/
 - `/mnt/user/` (your media and files)
 - Any custom scripts or configurations
 
+## Optional: Git Sync Integration
+
+Config Guardian supports automatically syncing your generated backups to a remote Git repository. This is extremely useful for maintaining an off-server versioned history of your configuration, especially if you have multiple Unraid nodes.
+
+Since Unraid runs in RAM and standard directories like `/root/.ssh` are wiped on reboot, you must store your SSH key on a persistent volume such as your flash drive (`/boot`).
+
+### 1. Generate a persistent SSH key
+SSH into your Unraid server and run the following command to generate an SSH key directly on your flash drive:
+
+```bash
+mkdir -p /boot/config/ssh_github
+ssh-keygen -t ed25519 -f /boot/config/ssh_github/id_ed25519 -N "" -q
+```
+
+### 2. Add the public key to your Git host
+Copy the contents of the generated public key and add it as a Deploy Key (or to your user profile) in your Git host (e.g., GitHub, GitLab):
+```bash
+cat /boot/config/ssh_github/id_ed25519.pub
+```
+
+### 3. Configure the container
+Enable the feature by adding the following environment variables to your container (in `docker-compose.yml` or the Unraid template):
+```yaml
+      - GIT_SYNC_ENABLED=true
+      - GIT_REMOTE_URL=git@github.com:yourusername/your-repo.git
+      - GIT_SSH_KEY_PATH=/boot/config/ssh_github/id_ed25519
+```
+
+When enabled, Config Guardian will push its backups into a node-specific folder (`infrastructure/[hostname]/`) inside the Git repository, avoiding conflicts when multiple Unraid servers sync to the same repo.
+
 ## Configuration
 
 **Essential Settings:**
