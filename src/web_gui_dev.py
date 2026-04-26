@@ -114,7 +114,9 @@ async def dashboard(request: Request):
         stats = {"error": str(e), "status": background_status}
 
     return templates.TemplateResponse(
-        "dashboard.html", {"request": request, "stats": stats}
+        request=request,
+        name="dashboard.html",
+        context={"request": request, "stats": stats},
     )
 
 
@@ -125,12 +127,15 @@ async def containers_page(request: Request):
         containers = get_containers_safe()
         stats = {"system_info": MOCK_SYSTEM_INFO}
         return templates.TemplateResponse(
-            "containers.html",
-            {"request": request, "containers": containers, "stats": stats},
+            request=request,
+            name="containers.html",
+            context={"request": request, "containers": containers, "stats": stats},
         )
     except Exception as e:
         return templates.TemplateResponse(
-            "error.html", {"request": request, "error": str(e)}
+            request=request,
+            name="error.html",
+            context={"request": request, "error": str(e)},
         )
 
 
@@ -197,7 +202,9 @@ async def list_backups(request: Request):
     stats = {"system_info": MOCK_SYSTEM_INFO}
 
     return templates.TemplateResponse(
-        "backups.html", {"request": request, "backups": backups, "stats": stats}
+        request=request,
+        name="backups.html",
+        context={"request": request, "backups": backups, "stats": stats},
     )
 
 
@@ -568,14 +575,14 @@ def get_last_backup_info():
                             )
                             break
                     else:
-                        backup_info[
-                            "changes_summary"
-                        ] = "Changes detected - see changes.log"
+                        backup_info["changes_summary"] = (
+                            "Changes detected - see changes.log"
+                        )
 
                 except Exception:
-                    backup_info[
-                        "changes_summary"
-                    ] = "Changes file exists but couldn't be read"
+                    backup_info["changes_summary"] = (
+                        "Changes file exists but couldn't be read"
+                    )
 
             return backup_info
         except Exception:

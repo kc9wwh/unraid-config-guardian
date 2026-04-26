@@ -20,8 +20,8 @@ import yaml
 
 import docker
 from config_diff import create_change_log
-from version import __version__
 from git_sync import sync_to_git
+from version import __version__
 
 # Removed unused imports: Any, Dict, List
 

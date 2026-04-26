@@ -1,22 +1,18 @@
 import logging
 import os
 import subprocess
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
+
 
 def run_cmd(cmd, cwd=None, env=None):
     """Run a shell command safely."""
     try:
         logger.debug(f"Running command: {' '.join(cmd)}")
         result = subprocess.run(
-            cmd,
-            cwd=cwd,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=True
+            cmd, cwd=cwd, env=env, capture_output=True, text=True, check=True
         )
         return result.returncode == 0
     except subprocess.CalledProcessError as e:
@@ -26,6 +22,7 @@ def run_cmd(cmd, cwd=None, env=None):
     except Exception as e:
         logger.error(f"Unexpected error running Git command: {e}")
         return False
+
 
 def sync_to_git(output_dir: str, system_info: dict) -> bool:
     """Sync backup files to Git repository."""
@@ -40,7 +37,9 @@ def sync_to_git(output_dir: str, system_info: dict) -> bool:
         logger.error("GIT_SYNC_ENABLED is true but GIT_REMOTE_URL is not set.")
         return False
 
-    git_ssh_key_path = os.getenv("GIT_SSH_KEY_PATH", "/boot/config/ssh_github/id_ed25519")
+    git_ssh_key_path = os.getenv(
+        "GIT_SSH_KEY_PATH", "/boot/config/ssh_github/id_ed25519"
+    )
 
     hostname = system_info.get("hostname", "unknown")
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -52,7 +51,9 @@ def sync_to_git(output_dir: str, system_info: dict) -> bool:
 
     # Environment variables for Git commands
     git_env = os.environ.copy()
-    git_env["GIT_SSH_COMMAND"] = f"ssh -i {git_ssh_key_path} -o StrictHostKeyChecking=no"
+    git_env["GIT_SSH_COMMAND"] = (
+        f"ssh -i {git_ssh_key_path} -o StrictHostKeyChecking=no"
+    )
 
     try:
         # Check if output directory is already a git repo
@@ -72,9 +73,14 @@ def sync_to_git(output_dir: str, system_info: dict) -> bool:
         )
 
         if "origin" in check_remote.stdout:
-            run_cmd(["git", "remote", "set-url", "origin", git_remote_url], cwd=str(repo_dir))
+            run_cmd(
+                ["git", "remote", "set-url", "origin", git_remote_url],
+                cwd=str(repo_dir),
+            )
         else:
-            run_cmd(["git", "remote", "add", "origin", git_remote_url], cwd=str(repo_dir))
+            run_cmd(
+                ["git", "remote", "add", "origin", git_remote_url], cwd=str(repo_dir)
+            )
 
         # Configure sparse-checkout to avoid pulling other nodes' files
         logger.info("Configuring sparse-checkout...")
@@ -91,24 +97,38 @@ def sync_to_git(output_dir: str, system_info: dict) -> bool:
         # Determine if we should checkout or pull
         # Check if we have a tracking branch setup
         check_branch = subprocess.run(
-            ["git", "branch", "--list", "main"], cwd=str(repo_dir), capture_output=True, text=True
+            ["git", "branch", "--list", "main"],
+            cwd=str(repo_dir),
+            capture_output=True,
+            text=True,
         )
 
         if "main" not in check_branch.stdout:
             logger.info("Checking out main branch...")
             # Checkout remote main if it exists, otherwise create it
             check_remote_branch = subprocess.run(
-                ["git", "ls-remote", "--heads", "origin", "main"], cwd=str(repo_dir), env=git_env, capture_output=True, text=True
+                ["git", "ls-remote", "--heads", "origin", "main"],
+                cwd=str(repo_dir),
+                env=git_env,
+                capture_output=True,
+                text=True,
             )
 
             if "refs/heads/main" in check_remote_branch.stdout:
-                run_cmd(["git", "checkout", "-b", "main", "--track", "origin/main"], cwd=str(repo_dir))
+                run_cmd(
+                    ["git", "checkout", "-b", "main", "--track", "origin/main"],
+                    cwd=str(repo_dir),
+                )
             else:
                 run_cmd(["git", "checkout", "-b", "main"], cwd=str(repo_dir))
         else:
             logger.info("Rebasing on remote main...")
             # We are on main, rebase any remote changes
-            run_cmd(["git", "pull", "--rebase", "origin", "main"], cwd=str(repo_dir), env=git_env)
+            run_cmd(
+                ["git", "pull", "--rebase", "origin", "main"],
+                cwd=str(repo_dir),
+                env=git_env,
+            )
 
         # Move backup files to the node directory
         logger.info(f"Moving backup files to {node_dir_name}...")
@@ -121,6 +141,7 @@ def sync_to_git(output_dir: str, system_info: dict) -> bool:
 
             # Use shutil to move the file/directory
             import shutil
+
             target_path = node_dir / item.name
 
             # Remove target if it already exists to overwrite
@@ -138,7 +159,10 @@ def sync_to_git(output_dir: str, system_info: dict) -> bool:
 
         # Check if there are changes to commit
         status_check = subprocess.run(
-            ["git", "status", "--porcelain"], cwd=str(repo_dir), capture_output=True, text=True
+            ["git", "status", "--porcelain"],
+            cwd=str(repo_dir),
+            capture_output=True,
+            text=True,
         )
 
         if not status_check.stdout.strip():
@@ -146,8 +170,13 @@ def sync_to_git(output_dir: str, system_info: dict) -> bool:
             return True
 
         # Set git user info if not set
-        run_cmd(["git", "config", "user.name", "Unraid Config Guardian"], cwd=str(repo_dir))
-        run_cmd(["git", "config", "user.email", f"guardian@{hostname}.local"], cwd=str(repo_dir))
+        run_cmd(
+            ["git", "config", "user.name", "Unraid Config Guardian"], cwd=str(repo_dir)
+        )
+        run_cmd(
+            ["git", "config", "user.email", f"guardian@{hostname}.local"],
+            cwd=str(repo_dir),
+        )
 
         # Commit changes
         logger.info(f"Committing changes: {commit_message}")
@@ -156,7 +185,9 @@ def sync_to_git(output_dir: str, system_info: dict) -> bool:
 
         # Push changes
         logger.info("Pushing changes to remote...")
-        if not run_cmd(["git", "push", "-u", "origin", "main"], cwd=str(repo_dir), env=git_env):
+        if not run_cmd(
+            ["git", "push", "-u", "origin", "main"], cwd=str(repo_dir), env=git_env
+        ):
             return False
 
         logger.info("Git sync completed successfully.")
